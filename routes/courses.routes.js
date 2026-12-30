@@ -8,24 +8,34 @@ const authMiddleware = require("../middlewares/auth.middleware");
 const verifyAdmin = require("../middlewares/role.middleware");
 
 
+// Date validation function
+const isValidDate = (date) => {
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return false;
+    }
+
+    const parsedDate = new Date(date + "T00:00:00Z");
+
+    return !isNaN(parsedDate.getTime()) &&
+        parsedDate.toISOString().slice(0, 10) === date;
+};
+
 // ==================================================
 // API 1: POST - Add New Course
 // ==================================================
 
 router.post("/add", authMiddleware, verifyAdmin, (req, res) => {
 
-    // 1. Get course details from request body
     const {
         courseName,
-        description,
+        description = null,
         startDate,
         endDate,
         totalPlannedHours,
         status
     } = req.body;
 
-
-    // 2. Validate required fields
+    // Validate required fields
     if (
         !courseName ||
         !startDate ||
@@ -40,8 +50,7 @@ router.post("/add", authMiddleware, verifyAdmin, (req, res) => {
         });
     }
 
-
-    // 3. Validate planned hours
+    // Validate planned hours
     if (
         !Number.isFinite(Number(totalPlannedHours)) ||
         Number(totalPlannedHours) <= 0
@@ -54,10 +63,8 @@ router.post("/add", authMiddleware, verifyAdmin, (req, res) => {
 
     const plannedHours = Number(totalPlannedHours);
 
-
-    // 4. Validate course status
+    // Validate course status
     const validStatuses = ["upcoming", "ongoing", "completed"];
-
     const courseStatus = status || "upcoming";
 
     if (!validStatuses.includes(courseStatus)) {
@@ -67,15 +74,11 @@ router.post("/add", authMiddleware, verifyAdmin, (req, res) => {
         });
     }
 
-
-    // 5. Validate dates
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-
+    // Validate dates
     if (
-        isNaN(start.getTime()) ||
-        isNaN(end.getTime()) ||
-        end < start
+        !isValidDate(startDate) ||
+        !isValidDate(endDate) ||
+        endDate < startDate
     ) {
         return res.status(400).json({
             status: "error",
@@ -83,8 +86,7 @@ router.post("/add", authMiddleware, verifyAdmin, (req, res) => {
         });
     }
 
-
-    // 6. Prepare INSERT query
+    // Prepare INSERT query
     const sql = `
         INSERT INTO courses
         (
@@ -107,15 +109,15 @@ router.post("/add", authMiddleware, verifyAdmin, (req, res) => {
         courseStatus
     ];
 
-
-    // 7. Execute INSERT query
+    // Execute INSERT query
     db.query(sql, values, (err, result) => {
 
         if (err) {
+            console.error("Add course error:", err);
+
             return res.status(500).json({
                 status: "error",
-                message: "Error while adding course",
-                error: err.message
+                message: "Error while adding course"
             });
         }
 
@@ -144,23 +146,19 @@ router.post("/add", authMiddleware, verifyAdmin, (req, res) => {
 
 router.get("/all", authMiddleware, (req, res) => {
 
-    // 1. Prepare SELECT query
     const sql = "SELECT * FROM courses";
 
-
-    // 2. Execute SELECT query
     db.query(sql, (err, result) => {
 
         if (err) {
+            console.error("Get all courses error:", err);
+
             return res.status(500).json({
                 status: "error",
-                message: "Error while fetching courses",
-                error: err.message
+                message: "Error while fetching courses"
             });
         }
 
-
-        // 3. Send success response
         return res.status(200).json({
             status: "success",
             message: "Courses fetched successfully",
@@ -178,14 +176,11 @@ router.get("/all", authMiddleware, (req, res) => {
 
 router.get("/:courseId", authMiddleware, (req, res) => {
 
-    // 1. Get course ID from URL
     const courseId = req.params.courseId;
 
-
-    // 2. Validate course ID
+    // Validate course ID
     if (
-        !Number.isInteger(Number(courseId)) ||
-        Number(courseId) <= 0
+        !/^[1-9]\d*$/.test(courseId)
     ) {
         return res.status(400).json({
             status: "error",
@@ -193,26 +188,19 @@ router.get("/:courseId", authMiddleware, (req, res) => {
         });
     }
 
-
-    // 3. Prepare SELECT query
     const sql = "SELECT * FROM courses WHERE course_id = ?";
 
-    const values = [courseId];
-
-
-    // 4. Execute SELECT query
-    db.query(sql, values, (err, result) => {
+    db.query(sql, [courseId], (err, result) => {
 
         if (err) {
+            console.error("Get course error:", err);
+
             return res.status(500).json({
                 status: "error",
-                message: "Error while fetching course",
-                error: err.message
+                message: "Error while fetching course"
             });
         }
 
-
-        // 5. Check whether course exists
         if (result.length === 0) {
             return res.status(404).json({
                 status: "error",
@@ -220,8 +208,6 @@ router.get("/:courseId", authMiddleware, (req, res) => {
             });
         }
 
-
-        // 6. Send success response
         return res.status(200).json({
             status: "success",
             message: "Course fetched successfully",
@@ -239,34 +225,26 @@ router.get("/:courseId", authMiddleware, (req, res) => {
 
 router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
 
-    // 1. Get course ID from URL
     const courseId = req.params.courseId;
 
-
-    // 2. Get updated details from request body
     const {
         courseName,
-        description,
+        description = null,
         startDate,
         endDate,
         totalPlannedHours,
         status
     } = req.body;
 
-
-    // 3. Validate course ID
-    if (
-        !Number.isInteger(Number(courseId)) ||
-        Number(courseId) <= 0
-    ) {
+    // Validate course ID
+    if (!/^[1-9]\d*$/.test(courseId)) {
         return res.status(400).json({
             status: "error",
             message: "Invalid course ID"
         });
     }
 
-
-    // 4. Validate required fields
+    // Validate required fields
     if (
         !courseName ||
         !startDate ||
@@ -281,8 +259,7 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
         });
     }
 
-
-    // 5. Validate planned hours
+    // Validate planned hours
     if (
         !Number.isFinite(Number(totalPlannedHours)) ||
         Number(totalPlannedHours) <= 0
@@ -293,8 +270,7 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
         });
     }
 
-
-    // 6. Validate course status
+    // Validate course status
     const validStatuses = ["upcoming", "ongoing", "completed"];
 
     if (!validStatuses.includes(status)) {
@@ -304,15 +280,11 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
         });
     }
 
-
-    // 7. Validate dates
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-
+    // Validate dates
     if (
-        isNaN(start.getTime()) ||
-        isNaN(end.getTime()) ||
-        end < start
+        !isValidDate(startDate) ||
+        !isValidDate(endDate) ||
+        endDate < startDate
     ) {
         return res.status(400).json({
             status: "error",
@@ -320,20 +292,19 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
         });
     }
 
-
-    // 8. Check whether course exists
+    // Check whether course exists
     const checkSql = "SELECT * FROM courses WHERE course_id = ?";
 
     db.query(checkSql, [courseId], (err, result) => {
 
         if (err) {
+            console.error("Check course error:", err);
+
             return res.status(500).json({
                 status: "error",
-                message: "Error while checking course",
-                error: err.message
+                message: "Error while checking course"
             });
         }
-
 
         if (result.length === 0) {
             return res.status(404).json({
@@ -342,8 +313,7 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
             });
         }
 
-
-        // 9. Prepare UPDATE query
+        // Prepare UPDATE query
         const sql = `
             UPDATE courses
             SET
@@ -366,20 +336,17 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
             courseId
         ];
 
-
-        // 10. Execute UPDATE query
         db.query(sql, values, (err, updateResult) => {
 
             if (err) {
+                console.error("Update course error:", err);
+
                 return res.status(500).json({
                     status: "error",
-                    message: "Error while updating course",
-                    error: err.message
+                    message: "Error while updating course"
                 });
             }
 
-
-            // 11. Send success response
             return res.status(200).json({
                 status: "success",
                 message: "Course updated successfully",
@@ -407,35 +374,29 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
 
 router.delete("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
 
-    // 1. Get course ID from URL
     const courseId = req.params.courseId;
 
-
-    // 2. Validate course ID
-    if (
-        !Number.isInteger(Number(courseId)) ||
-        Number(courseId) <= 0
-    ) {
+    // Validate course ID
+    if (!/^[1-9]\d*$/.test(courseId)) {
         return res.status(400).json({
             status: "error",
             message: "Invalid course ID"
         });
     }
 
-
-    // 3. Check whether course exists
+    // Check whether course exists
     const checkSql = "SELECT * FROM courses WHERE course_id = ?";
 
     db.query(checkSql, [courseId], (err, result) => {
 
         if (err) {
+            console.error("Check course before delete error:", err);
+
             return res.status(500).json({
                 status: "error",
-                message: "Error while checking course",
-                error: err.message
+                message: "Error while checking course"
             });
         }
-
 
         if (result.length === 0) {
             return res.status(404).json({
@@ -444,24 +405,28 @@ router.delete("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
             });
         }
 
-
-        // 4. Prepare DELETE query
+        // Prepare DELETE query
         const sql = "DELETE FROM courses WHERE course_id = ?";
 
-
-        // 5. Execute DELETE query
         db.query(sql, [courseId], (err, deleteResult) => {
 
             if (err) {
+
+                if (err.code === "ER_ROW_IS_REFERENCED_2") {
+                    return res.status(409).json({
+                        status: "error",
+                        message: "Cannot delete course because modules or schedules are associated with it"
+                    });
+                }
+
+                console.error("Delete course error:", err);
+
                 return res.status(500).json({
                     status: "error",
-                    message: "Error while deleting course",
-                    error: err.message
+                    message: "Error while deleting course"
                 });
             }
 
-
-            // 6. Send success response
             return res.status(200).json({
                 status: "success",
                 message: "Course deleted successfully",
