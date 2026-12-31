@@ -21,6 +21,9 @@ app.use("/api/course", courseRouter);
 const moduleRouter = require("./routes/modules.routes")
 app.use("/api/module", moduleRouter)
 
+const scheduleRouter = require("./routes/schedule.routes")
+app.use("/api/schedule", scheduleRouter)
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
