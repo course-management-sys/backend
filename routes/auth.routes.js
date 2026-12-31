@@ -7,8 +7,18 @@ const jwt = require("jsonwebtoken");
 
 //login
 router.post("/login", (req, res) => {
+    console.log("Request body:", req.body);
 
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
+
+    if (!email || !password) {
+        return res.status(400).json({
+            status: "error",
+            message: "Email and password are required"
+        });
+    }
+
+    //const { email, password } = req.body;
 
     // 1. Validate input
     if (!email || !password) {
