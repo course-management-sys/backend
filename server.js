@@ -18,6 +18,9 @@ app.use("/api/staff", staffRouter);
 const courseRouter = require("./routes/courses.routes");
 app.use("/api/course", courseRouter);
 
+const moduleRouter = require("./routes/modules.routes")
+app.use("/api/module")
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
