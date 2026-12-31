@@ -19,7 +19,7 @@ const courseRouter = require("./routes/courses.routes");
 app.use("/api/course", courseRouter);
 
 const moduleRouter = require("./routes/modules.routes")
-app.use("/api/module")
+app.use("/api/module", moduleRouter)
 
 const PORT = process.env.PORT || 5000;
 
