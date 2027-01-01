@@ -4,6 +4,7 @@ const db = require("../utils/database");
 
 const authMiddleware = require("../middlewares/auth.middleware");
 const verifyAdmin = require("../middlewares/role.middleware");
+const verifyStaff = require("../middlewares/role.middleware")
 
 router.post("/add", authMiddleware, verifyAdmin, async (req, res) => {
     const { course_id, module_name, description, planned_hours, status } = req.body;
@@ -53,7 +54,7 @@ router.post("/add", authMiddleware, verifyAdmin, async (req, res) => {
     }
 })
 
-router.get("/course/:courseId", authMiddleware, verifyAdmin,async (req, res) => {
+router.get("/course/:courseId", authMiddleware, verifyAdmin,verifyStaff,async (req, res) => {
     const id = Number(req.params.courseId);
     if (!Number.isInteger(id) || id < 0) {
         return res.status(400).json({
@@ -97,7 +98,7 @@ router.get("/course/:courseId", authMiddleware, verifyAdmin,async (req, res) => 
 })
 
 
-router.get("/:moduleId",authMiddleware,verifyAdmin,async(req,res)=>{
+router.get("/:moduleId",authMiddleware,verifyAdmin,verifyStaff,async(req,res)=>{
     const id = Number(req.params.moduleId);
     if(!Number.isInteger(id) || id<=0){
         return res.status(400).json({
