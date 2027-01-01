@@ -18,6 +18,10 @@ app.use("/api/staff", staffRouter);
 const courseRouter = require("./routes/courses.routes");
 app.use("/api/course", courseRouter);
 
+//Weekly schedule Routes
+const weeklyScheduleRouter = require("./routes/weeklySchedule.routes");
+app.use("/api/schedule/weekly", weeklyScheduleRouter);
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
