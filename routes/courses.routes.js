@@ -176,7 +176,7 @@ router.get("/all", authMiddleware, (req, res) => {
 
 router.get("/:courseId", authMiddleware, (req, res) => {
 
-    const courseId = req.params.courseId;
+    const courseId = req.params.courseId;4
 
     // Validate course ID
     if (
