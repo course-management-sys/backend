@@ -1,12 +1,10 @@
-
 const express = require("express");
 const router = express.Router();
 
 const db = require("../utils/database");
 
 const authMiddleware = require("../middlewares/auth.middleware");
-const verifyAdmin = require("../middlewares/role.middleware");
-
+const { verifyAdmin } = require("../middlewares/role.middleware");
 
 // Date validation function
 const isValidDate = (date) => {
@@ -19,6 +17,7 @@ const isValidDate = (date) => {
     return !isNaN(parsedDate.getTime()) &&
         parsedDate.toISOString().slice(0, 10) === date;
 };
+
 
 // ==================================================
 // API 1: POST - Add New Course
@@ -51,17 +50,14 @@ router.post("/add", authMiddleware, verifyAdmin, (req, res) => {
     }
 
     // Validate planned hours
-    if (
-        !Number.isFinite(Number(totalPlannedHours)) ||
-        Number(totalPlannedHours) <= 0
-    ) {
+    const plannedHours = Number(totalPlannedHours);
+
+    if (!Number.isFinite(plannedHours) || plannedHours <= 0) {
         return res.status(400).json({
             status: "error",
             message: "Total planned hours must be greater than zero"
         });
     }
-
-    const plannedHours = Number(totalPlannedHours);
 
     // Validate course status
     const validStatuses = ["upcoming", "ongoing", "completed"];
@@ -102,7 +98,7 @@ router.post("/add", authMiddleware, verifyAdmin, (req, res) => {
 
     const values = [
         courseName,
-        description,
+        description || null,
         startDate,
         endDate,
         plannedHours,
@@ -176,12 +172,10 @@ router.get("/all", authMiddleware, (req, res) => {
 
 router.get("/:courseId", authMiddleware, (req, res) => {
 
-    const courseId = req.params.courseId;4
+    const courseId = req.params.courseId;
 
     // Validate course ID
-    if (
-        !/^[1-9]\d*$/.test(courseId)
-    ) {
+    if (!/^[1-9]\d*$/.test(courseId)) {
         return res.status(400).json({
             status: "error",
             message: "Invalid course ID"
@@ -251,7 +245,8 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
         !endDate ||
         totalPlannedHours === undefined ||
         totalPlannedHours === null ||
-        totalPlannedHours === ""
+        totalPlannedHours === "" ||
+        !status
     ) {
         return res.status(400).json({
             status: "error",
@@ -260,10 +255,9 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
     }
 
     // Validate planned hours
-    if (
-        !Number.isFinite(Number(totalPlannedHours)) ||
-        Number(totalPlannedHours) <= 0
-    ) {
+    const plannedHours = Number(totalPlannedHours);
+
+    if (!Number.isFinite(plannedHours) || plannedHours <= 0) {
         return res.status(400).json({
             status: "error",
             message: "Total planned hours must be greater than zero"
@@ -328,10 +322,10 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
 
         const values = [
             courseName,
-            description,
+            description || null,
             startDate,
             endDate,
-            Number(totalPlannedHours),
+            plannedHours,
             status,
             courseId
         ];
@@ -356,7 +350,7 @@ router.put("/:courseId", authMiddleware, verifyAdmin, (req, res) => {
                     description,
                     startDate,
                     endDate,
-                    totalPlannedHours: Number(totalPlannedHours),
+                    totalPlannedHours: plannedHours,
                     status
                 }
             });
